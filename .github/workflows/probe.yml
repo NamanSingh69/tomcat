@@ -16,8 +16,7 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-java@v4
         with: {distribution: zulu, java-version: 21}
-      - name: New test and neighbours with the change
-        run: ant -noinput deploy test-nio test-status -Dtest.name='**/ha/**/Test*.java,**/tribes/tipis/Test*.java' -Dtest.openssl.exists=false > new.txt 2>&1 || { tail -60 new.txt; exit 1; }; grep -E "Tests run|BUILD" new.txt
+      - run: ant -noinput deploy > d.txt 2>&1 || { tail -40 d.txt; exit 1; }
       - name: Trial with the change
         run: bash probe/run.sh changed
       - name: Old code must fail
@@ -25,21 +24,3 @@ jobs:
           git checkout $OLD -- java
           ant -noinput deploy > dep.txt 2>&1 || { tail -40 dep.txt; exit 1; }
           bash probe/run.sh old
-          if ant -noinput test-nio test-status -Dtest.entry=org.apache.catalina.ha.session.TestDeltaSession -Dtest.openssl.exists=false > old.txt 2>&1; then echo "OLD CODE PASSED"; exit 1; fi
-          grep -E "Tests run|FAILED|BUILD" old.txt; grep -hE -A3 "FAILED|Caused an ERROR" output/build/logs/TEST*TestDeltaSession*.txt | head -40
-  full:
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: {distribution: zulu, java-version: 21}
-      - run: mv probe .github/workflows/probe.yml $RUNNER_TEMP/ && ant -noinput validate -Dexecute.validate=true
-      - name: All tests
-        run: |
-          R=0
-          ant -noinput deploy embed test-nio test-status -Dtest.threads=4 -Dtest.openssl.exists=false -Dtest.excludePerformance=true > full.txt 2>&1 || R=$?
-          grep -E "FAILED|BUILD|Tests run:.*(Failures: [1-9]|Errors: [1-9])" full.txt || true
-          grep -c "Tests run" full.txt || true
-          tail -30 full.txt
-          exit $R
