@@ -165,7 +165,10 @@ public class TestDeltaSession {
      */
     @Test
     public void testChangeAfterGetDiffIsReplicated() throws Exception {
-        DeltaSession session = new DeltaSession(new StandardManager());
+        Manager manager = new StandardManager();
+        manager.setContext(new TesterContext());
+
+        DeltaSession session = new DeltaSession(manager);
         session.setId("1234", false);
         session.setValid(true);
 
@@ -178,10 +181,7 @@ public class TestDeltaSession {
         session.resetDiff();
         Assert.assertFalse(session.isDirty());
 
-        DeltaSession backup = new DeltaSession();
-        Manager manager = new StandardManager();
-        manager.setContext(new TesterContext());
-        backup.setManager(manager);
+        DeltaSession backup = new DeltaSession(manager);
         backup.setId("1234", false);
         backup.setValid(true);
         for (byte[] bytes : new byte[][] { diff, nextDiff }) {

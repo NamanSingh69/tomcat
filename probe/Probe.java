@@ -41,7 +41,7 @@ public class Probe {
         t.getEngine().setCluster(c);
         Context ctx = t.addContext("", null); ctx.setDistributable(true); ctx.setSessionTimeout(30);
         Mgr mgr = new Mgr(); ctx.setManager(mgr);
-        Tomcat.addServlet(ctx, "s", new S()); ctx.addServletMappingDecoded("/s", "s");
+        Tomcat.addServlet(ctx, "s", new S()); ctx.addServletMapping("/s", "s");
         t.start(); return new Object[] { t, mgr };
     }
     static String uid(int p) { return "{1,2,3,4,5,6,7,8,9,10,11,12,13,14," + (p >> 8) % 100 + "," + p % 100 + "}"; }
