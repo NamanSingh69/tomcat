@@ -1,0 +1,38 @@
+name: probe
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+env:
+  LC_ALL: en_US.UTF-8
+  OLD: 1ee86e03cafc723346e56c67a862038571a45cf3
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {distribution: zulu, java-version: 21}
+      - name: New test and neighbours with the change
+        run: ant -noinput deploy test-nio -Dtest.name='**/ha/**/Test*.java,**/tribes/tipis/Test*.java' -Dtest.openssl.exists=false > new.txt 2>&1 || { tail -60 new.txt; exit 1; }; grep -E "Tests run|BUILD" new.txt
+      - name: Trial with the change
+        run: bash probe/run.sh changed
+      - name: Old code must fail
+        run: |
+          git checkout $OLD -- java
+          ant -noinput deploy > dep.txt 2>&1 || { tail -40 dep.txt; exit 1; }
+          bash probe/run.sh old
+          if ant -noinput test-nio -Dtest.entry=org.apache.catalina.ha.session.TestDeltaSession -Dtest.openssl.exists=false > old.txt 2>&1; then echo "OLD CODE PASSED"; exit 1; fi
+          grep -E "Tests run|FAILED|BUILD" old.txt; cat output/build/logs/TEST*TestDeltaSession*.txt | head -40
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: zulu, java-version: 21}
+      - run: ant -noinput validate -Dexecute.validate=true
+      - run: ant -noinput deploy embed test-nio test-status -Dtest.threads=4 -Dtest.openssl.exists=false -Dtest.excludePerformance=true > full.txt 2>&1; R=$?; grep -E "FAILED|BUILD|Tests run:.*(Failures: [1-9]|Errors: [1-9])" full.txt; grep -c "Tests run" full.txt; tail -30 full.txt; exit $R
