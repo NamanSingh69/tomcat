@@ -160,8 +160,8 @@ public class TestDeltaSession {
 
 
     /*
-     * Another request may change the session while it is being replicated, after the diff has been obtained. That change
-     * must be part of the next diff.
+     * Another request may change the session while it is being replicated, after the diff has been obtained. That
+     * change must be part of the next diff.
      */
     @Test
     public void testChangeAfterGetDiffIsReplicated() throws Exception {
