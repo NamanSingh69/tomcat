@@ -35,4 +35,11 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: zulu, java-version: 21}
       - run: ant -noinput validate -Dexecute.validate=true
-      - run: ant -noinput deploy embed test-nio test-status -Dtest.threads=4 -Dtest.openssl.exists=false -Dtest.excludePerformance=true > full.txt 2>&1; R=$?; grep -E "FAILED|BUILD|Tests run:.*(Failures: [1-9]|Errors: [1-9])" full.txt; grep -c "Tests run" full.txt; tail -30 full.txt; exit $R
+      - name: All tests
+        run: |
+          R=0
+          ant -noinput deploy embed test-nio test-status -Dtest.threads=4 -Dtest.openssl.exists=false -Dtest.excludePerformance=true > full.txt 2>&1 || R=$?
+          grep -E "FAILED|BUILD|Tests run:.*(Failures: [1-9]|Errors: [1-9])" full.txt || true
+          grep -c "Tests run" full.txt || true
+          tail -30 full.txt
+          exit $R
