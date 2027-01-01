@@ -1,0 +1,14 @@
+name: merged
+on: {push: {branches: ['ci/**']}}
+permissions: {contents: read}
+env: {LC_ALL: en_US.UTF-8}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: zulu, java-version: 21}
+      - run: mv .github/workflows/merged.yml $RUNNER_TEMP/ && ant -noinput validate -Dexecute.validate=true > v.txt 2>&1 || { tail -40 v.txt; exit 1; }; tail -3 v.txt
+      - run: ant -noinput deploy test-nio test-status -Dtest.name='**/ha/**/Test*.java,**/tribes/**/Test*.java,**/session/Test*.java' -Dtest.openssl.exists=false > new.txt 2>&1 || { tail -60 new.txt; exit 1; }; grep -E "Tests run|BUILD" new.txt
